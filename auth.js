@@ -1,6 +1,6 @@
 /* ========== LOGIN Y PERFIL (se carga después de script.js) ========== */
 const users = load('users', {}) // { usuario: { clave, nombre, bio, foto } }
-let session = load('session', null)
+let session = null
 let registrando = false
 const yo = () => users[session]
 
@@ -24,15 +24,72 @@ document.head.insertAdjacentHTML(
 )
 document.body.insertAdjacentHTML('beforeend', '<div id="login"></div>')
 
-// No guardamos la clave tal cual, sino su "huella" (hash)
-async function huella(texto) {
-  const bytes = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(texto),
-  )
-  return [...new Uint8Array(bytes)]
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('')
+/* ---------- Conexión con Firebase ---------- */
+const firebaseConfig = {
+  apiKey: 'AIzaSyDwhZzRJKH-ye4lAAb5l7yPzZA8rY5ZljM',
+  authDomain: 'amiguitos-f37bc.firebaseapp.com',
+  projectId: 'amiguitos-f37bc',
+  storageBucket: 'amiguitos-f37bc.firebasestorage.app',
+  messagingSenderId: '978846581759',
+  appId: '1:978846581759:web:caf7baa2abe73f668f9dca',
+}
+const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/'
+let fb = null // funciones de Firebase Authentication
+let auth = null
+let creando = false
+
+async function iniciarFirebase() {
+  try {
+    const { initializeApp } = await import(SDK + 'firebase-app.js')
+    fb = await import(SDK + 'firebase-auth.js')
+    auth = fb.getAuth(initializeApp(firebaseConfig))
+    fb.onAuthStateChanged(auth, (cuenta) => {
+      if (!creando) entrar(cuenta)
+    })
+  } catch (error) {
+    pintarLogin(
+      'No se pudo conectar con Firebase. Revisa tu internet y recarga.',
+    )
+  }
+}
+
+// Une la cuenta de Firebase con el perfil que usa el resto de la web
+function entrar(cuenta) {
+  if (!cuenta) {
+    session = null
+    return pintarLogin()
+  }
+  const usuario = (
+    cuenta.displayName || cuenta.email.split('@')[0]
+  ).toLowerCase()
+  if (users[usuario]?.uid && users[usuario].uid !== cuenta.uid) {
+    fb.signOut(auth)
+    return pintarLogin(
+      'Ese nombre de usuario ya lo usa otra cuenta en este navegador.',
+    )
+  }
+  users[usuario] = {
+    nombre: usuario,
+    bio: '',
+    foto: '',
+    ...users[usuario],
+    uid: cuenta.uid,
+  }
+  delete users[usuario].clave // las claves ya no se guardan aquí
+  save('users', users)
+  session = usuario
+  view = 'inicio'
+  render()
+  pintarLogin()
+}
+
+const ERRORES = {
+  'auth/email-already-in-use': 'Ese correo ya tiene una cuenta.',
+  'auth/invalid-email': 'El correo no es válido.',
+  'auth/weak-password': 'La clave necesita 6 caracteres o más.',
+  'auth/invalid-credential': 'Correo o clave incorrectos.',
+  'auth/network-request-failed': 'No hay conexión. Intenta de nuevo.',
+  'auth/too-many-requests': 'Demasiados intentos. Espera un momento.',
 }
 
 /* ---------- Pantalla de ingreso ---------- */
@@ -50,8 +107,9 @@ function pintarLogin(error = '') {
       <div class="icono">👤</div>
       <h2>${registrando ? 'Crear cuenta' : 'Ingresar'}</h2>
       <form>
-        <input name="usuario" placeholder="Usuario" aria-label="Usuario" required minlength="3" maxlength="20">
-        <input name="clave" type="password" placeholder="Clave (mínimo 4)" aria-label="Clave" required minlength="4">
+        ${registrando ? '<input name="usuario" placeholder="Nombre de usuario" aria-label="Nombre de usuario" required minlength="3" maxlength="20">' : ''}
+        <input name="correo" type="email" placeholder="Correo" aria-label="Correo" required>
+        <input name="clave" type="password" placeholder="Clave (mínimo 6)" aria-label="Clave" required minlength="6">
         <button class="main">${registrando ? 'Crear cuenta' : 'Entrar'}</button>
       </form>
       <div style="color:#f87171" role="alert">${error}</div>
@@ -68,27 +126,42 @@ function pintarLogin(error = '') {
 
   caja.querySelector('form').onsubmit = async (e) => {
     e.preventDefault()
-    e.stopPropagation() // para que script.js no lo tome como publicación
+    e.stopPropagation()
+    if (!fb)
+      return pintarLogin(
+        'Todavía estamos conectando. Intenta en unos segundos.',
+      )
     const datos = new FormData(e.target)
-    const usuario = datos.get('usuario').trim().toLowerCase()
-    const clave = await huella(datos.get('clave'))
-    const existe = Object.hasOwn(users, usuario)
+    const correo = datos.get('correo').trim()
+    const clave = datos.get('clave')
+    const boton = e.target.querySelector('button')
+    boton.disabled = true
 
-    if (registrando) {
-      if (usuario.length < 3)
-        return pintarLogin('El usuario necesita 3 letras o más.')
-      if (existe) return pintarLogin('Ese usuario ya existe.')
-      users[usuario] = { clave, nombre: usuario, bio: '', foto: '' }
-      save('users', users)
-    } else if (!existe || users[usuario].clave !== clave) {
-      return pintarLogin('Usuario o clave incorrectos.')
+    try {
+      if (registrando) {
+        const usuario = datos.get('usuario').trim().toLowerCase()
+        if (usuario.length < 3)
+          return pintarLogin('El usuario necesita 3 letras o más.')
+        if (users[usuario]?.uid) return pintarLogin('Ese usuario ya existe.')
+        creando = true
+        const { user } = await fb.createUserWithEmailAndPassword(
+          auth,
+          correo,
+          clave,
+        )
+        await fb.updateProfile(user, { displayName: usuario })
+        entrar(user)
+      } else {
+        await fb.signInWithEmailAndPassword(auth, correo, clave)
+      }
+    } catch (err) {
+      pintarLogin(
+        ERRORES[err.code] || 'No se pudo completar. Intenta de nuevo.',
+      )
+    } finally {
+      creando = false
+      boton.disabled = false
     }
-
-    session = usuario
-    save('session', session)
-    view = 'inicio'
-    render()
-    pintarLogin()
   }
 }
 
@@ -137,10 +210,8 @@ function conectarPerfil() {
   }
 
   $('#salir').onclick = () => {
-    session = null
     registrando = false
-    save('session', session)
-    pintarLogin()
+    fb.signOut(auth)
   }
 }
 
@@ -176,3 +247,4 @@ $('#side').insertAdjacentHTML(
 )
 render()
 pintarLogin()
+iniciarFirebase()
