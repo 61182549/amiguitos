@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Amiguitos Studios</title>
+    <meta
+      name="claude:search"
+      content="Web de práctica de una productora ficticia de cine y series llamada Amiguitos. Tiene muro social, catálogo con reseñas, tienda y un panel para publicar, con estilo neón oscuro."
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="logo"><b>✕</b> Amiguitos</div>
+      <nav id="top"></nav>
+      <input id="q" placeholder="Buscar película o serie" aria-label="Buscar" />
+      <button id="cartBtn">🛒 <span id="count">0</span></button>
+    </header>
+    <div class="wrap">
+      <aside id="side"></aside>
+      <main id="view"></main>
+    </div>
+    <dialog id="modal"></dialog>
+    <script src="script.js"></script>
+    <script src="auth.js"></script>
+    <script src="social.js"></script>
+    <script src="reacciones.js"></script>
+    <script src="avisos.js"></script>
+    <script src="amigos.js"></script>
+  </body>
+</html>
