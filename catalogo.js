@@ -1,11 +1,10 @@
 /* ========== CATÁLOGO COMPARTIDO Y ESTUDIO (se carga al final) ========== */
 const UID_ADMIN = 'mTaW9oIcvNVUtrgqj2OvZ5mIgbI3'
-const UID_HERMANA = 'PEGA_AQUI_EL_UID_DE_TU_HERMANA'
+const UID_HERMANA = 'uDHwBjKC0xME5fW9OcoN41eJqtv1'
 const CATEGORIAS = ['Películas', 'Series', 'Próximamente']
 let pararCatalogo = null
 
-const esEditor = () =>
-  [UID_ADMIN, uDHwBjKC0xME5fW9OcoN41eJqtv1].includes(auth?.currentUser?.uid)
+const esEditor = () => [UID_ADMIN, UID_HERMANA].includes(auth?.currentUser?.uid)
 const corto = (v, n) => String(v || '').slice(0, n)
 
 const ficha = (x) => ({
