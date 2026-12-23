@@ -76,6 +76,48 @@ button:hover,
   box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
 }
 
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  background: var(--bg);
+}
+
+#loading[hidden] {
+  display: none;
+}
+
+.spinner-neon {
+  width: 64px;
+  height: 64px;
+  border: 5px solid var(--v);
+  border-top-color: var(--c);
+  border-radius: 50%;
+  box-shadow: 0 0 14px var(--v), inset 0 0 10px rgba(56, 189, 248, 0.3);
+  animation: giro-neon 0.9s linear infinite;
+}
+
+#loading p {
+  color: var(--c);
+  text-shadow: 0 0 10px var(--v);
+}
+
+@keyframes giro-neon {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner-neon {
+    animation-duration: 2.5s;
+  }
+}
+
 /* Botón principal con degradado morado-azul */
 .main {
   background: linear-gradient(90deg, #9333ea, #2563eb);

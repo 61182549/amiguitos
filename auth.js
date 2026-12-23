@@ -38,18 +38,34 @@ let fb = null // funciones de Firebase Authentication
 let auth = null
 let creando = false
 
+function ocultarCarga() {
+  $('#loading').hidden = true
+}
+
 async function iniciarFirebase() {
   try {
     const { initializeApp } = await import(SDK + 'firebase-app.js')
     fb = await import(SDK + 'firebase-auth.js')
     auth = fb.getAuth(initializeApp(firebaseConfig))
-    fb.onAuthStateChanged(auth, (cuenta) => {
-      if (!creando) entrar(cuenta)
-    })
+    fb.onAuthStateChanged(
+      auth,
+      (cuenta) => {
+        if (creando) return
+        entrar(cuenta)
+        ocultarCarga()
+      },
+      () => {
+        pintarLogin(
+          'No se pudo verificar la sesión con Firebase. Recarga e intenta de nuevo.',
+        )
+        ocultarCarga()
+      },
+    )
   } catch (error) {
     pintarLogin(
       'No se pudo conectar con Firebase. Revisa tu internet y recarga.',
     )
+    ocultarCarga()
   }
 }
 
